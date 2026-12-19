@@ -2570,6 +2570,34 @@
       await loadCloudStateOnBoot();
     });
   </script>
+  <script>
+(() => {
+  const WORKER_URL = 'https://lucky-frog-8cc2.modykamel73.workers.dev';
+  const origFetch = window.fetch.bind(window);
+
+  window.fetch = (input, init = {}) => {
+    const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+    const isStoreApi = rawUrl === '/api/store' || rawUrl === 'api/store' || rawUrl.endsWith('/api/store');
+
+    if (!isStoreApi) {
+      return origFetch(input, init);
+    }
+
+    const headers = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {});
+    if (!headers.has('Content-Type') && (init.method || 'GET').toUpperCase() === 'POST') {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    const nextInit = {
+      ...init,
+      headers,
+      mode: 'cors'
+    };
+
+    return origFetch(WORKER_URL, nextInit);
+  };
+})();
+</script>
 </body>
 </html>
 ```[cite: 1]
