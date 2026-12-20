@@ -443,7 +443,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div><span class="text-xs font-extrabold text-slate-800">صور المنتج</span><span id="prod-images-count" class="mr-2 text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">0 صورة</span></div>
                 <div class="flex items-center gap-2">
-                  <label class="bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">📤 اختر صوراً<input id="prod-img-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp,.jfif,.bmp,.ico"
+                  <label for="prod-img-file" class="bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">📤 اختر صوراً</label><input id="prod-img-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp,.jfif,.bmp,.ico" multiple onchange="handleProductImageUpload(this)" class="sr-only" />
                   <button type="button" onclick="clearAllDraftProductImages()" class="bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">مسح الكل</button>
                 </div>
               </div>
@@ -507,7 +507,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800">شعار المتجر</span>
                 <div class="flex items-center gap-2">
-                  <label class="bg-brand-50 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">📤 اختر الشعار<input id="cfg-logo-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp,.jfif,.bmp,.ico"
+                  <label for="cfg-logo-file" class="bg-brand-50 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">📤 اختر الشعار</label><input id="cfg-logo-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp,.jfif,.bmp,.ico" onchange="handleStoreLogoUpload(this)" class="sr-only" />
                   <button type="button" onclick="clearStoreLogo()" class="bg-red-50 text-red-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">إزالة</button>
                 </div>
               </div>
@@ -1403,6 +1403,22 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
   };
   reader.readAsDataURL(file);
 }
+
+    function handleProductImageUpload(input) {
+      const files = Array.from((input && input.files) || []);
+      if (!files.length) return;
+      const maxDim = files.length > 3 ? 720 : 860;
+      const qual = files.length > 3 ? 0.76 : 0.8;
+      files.forEach((file) => {
+        readAnyImageAsDataUrl(file, maxDim, qual, (dataUrl) => {
+          if (!draftProductImages.includes(dataUrl)) {
+            draftProductImages.push(dataUrl);
+            renderDraftProductGallery();
+          }
+        });
+      });
+      input.value = '';
+    }
     function addImageUrlsFromInput() {
       const inp = document.getElementById('prod-img-url');
       (inp.value || '').split(/[\n,،]+/).map((s) => s.trim()).filter(Boolean).forEach((u) => { if (!draftProductImages.includes(u)) draftProductImages.push(u); });
@@ -1491,9 +1507,17 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
       if (norm) { img.onerror = () => { img.classList.add('hidden'); empty.classList.remove('hidden'); }; img.src = norm; img.classList.remove('hidden'); empty.classList.add('hidden'); }
       else { img.removeAttribute('src'); img.classList.add('hidden'); empty.classList.remove('hidden'); }
     }
+    function compressImageDataUrl(file, maxSize, quality, cb) { return readAnyImageAsDataUrl(file, maxSize, quality, cb); }
     function handleStoreLogoUpload(input) {
-      const f = input.files && input.files[0]; if (!f) return;
-      compressImageDataUrl(f, 320, 0.88, (u) => { tempUploadedLogo = u; document.getElementById('cfg-logo-url').value = ''; renderLogoPreviewInAdmin(u); });
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      readAnyImageAsDataUrl(f, 256, 0.82, (u) => {
+        tempUploadedLogo = u;
+        const urlInp = document.getElementById('cfg-logo-url');
+        if (urlInp) urlInp.value = '';
+        renderLogoPreviewInAdmin(u);
+        showToast('تم تحميل الشعار في المعاينة، اضغط حفظ ومزامنة لتثبيته', 'info');
+      });
       input.value = '';
     }
     function previewLogoUrl(v) { tempUploadedLogo = (v || '').trim(); renderLogoPreviewInAdmin(tempUploadedLogo); }
