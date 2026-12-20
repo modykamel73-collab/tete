@@ -725,7 +725,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                   <label class="bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">
                     📤 اختر صوراً من الجهاز
-                    <input id="prod-img-file" type="file" accept="image/*" multiple onchange="handleProductImageUpload(this)" class="hidden" />
+                    <input id="prod-img-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp" multiple onchange="handleProductImageUpload(this)" class="hidden" />
                   </label>
                   <button type="button" onclick="clearAllDraftProductImages()" class="bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
                     مسح الكل
@@ -835,7 +835,7 @@
                 <div class="flex items-center gap-2">
                   <label class="bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-xs px-3.5 py-2 rounded-xl cursor-pointer">
                     📤 اختر الشعار من الجهاز
-                    <input id="cfg-logo-file" type="file" accept="image/*" onchange="handleStoreLogoUpload(this)" class="hidden" />
+                    <input id="cfg-logo-file" type="file" accept="image/*,.heic,.heif,.avif,.svg,.webp" onchange="handleStoreLogoUpload(this)" class="hidden" />
                   </label>
                   <button type="button" onclick="clearStoreLogo()" class="bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs px-3 py-2 rounded-xl cursor-pointer">
                     إزالة الشعار
@@ -2178,22 +2178,48 @@ function applyPromoCode() {
       if (event && event.key === 'Enter') { event.preventDefault(); addImageUrlsFromInput(); }
     }
 
-    function compressImageDataUrl(file, maxSize, quality, callback) {
+    function compressImageDataUrl(file, maxSize, quality, callback, onError) {
+      const fail = (msg) => {
+        if (typeof onError === 'function') onError(msg);
+        showToast(msg || 'تعذر قراءة الصورة، جرّب صورة أخرى أو رابطاً مباشراً', 'error');
+      };
+      if (!file) { fail('لم يتم اختيار ملف صورة'); return; }
+      const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
       const reader = new FileReader();
+      reader.onerror = () => fail('تعذر قراءة ملف الصورة من الجهاز');
       reader.onload = function (e) {
+        const rawData = e && e.target ? e.target.result : '';
+        if (!rawData) { fail('ملف الصورة فارغ'); return; }
+        if (isSvg) {
+          callback(String(rawData));
+          return;
+        }
         const img = new Image();
         img.onload = function () {
-          let w = img.width, h = img.height;
-          if (w > maxSize || h > maxSize) {
-            if (w > h) { h = Math.round((h * maxSize) / w); w = maxSize; }
-            else { w = Math.round((w * maxSize) / h); h = maxSize; }
+          try {
+            let w = img.naturalWidth || img.width || maxSize;
+            let h = img.naturalHeight || img.height || maxSize;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.max(1, Math.round((h * maxSize) / w)); w = maxSize; }
+              else { w = Math.max(1, Math.round((w * maxSize) / h)); h = maxSize; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { callback(String(rawData)); return; }
+            ctx.drawImage(img, 0, 0, w, h);
+            const isPng = file.type === 'image/png' || file.type === 'image/webp' || /\.(png|webp)$/i.test(file.name || '');
+            const out = isPng ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+            callback(out || String(rawData));
+          } catch (err) {
+            callback(String(rawData));
           }
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          callback(file.type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality));
         };
-        img.src = e.target.result;
+        img.onerror = function () {
+          // Fallback: accept raw data URL if browser cannot draw via canvas (e.g. HEIC/AVIF/SVG)
+          callback(String(rawData));
+        };
+        img.src = rawData;
       };
       reader.readAsDataURL(file);
     }
@@ -2501,17 +2527,29 @@ function applyPromoCode() {
     function renderLogoPreviewInAdmin(src) {
       const img = document.getElementById('cfg-logo-preview');
       const empty = document.getElementById('cfg-logo-empty');
-      if (src && src.trim()) { img.src = src.trim(); img.classList.remove('hidden'); empty.classList.add('hidden'); }
-      else { img.src = ''; img.classList.add('hidden'); empty.classList.remove('hidden'); }
+      if (src && src.trim()) {
+        img.onerror = () => { img.classList.add('hidden'); empty.classList.remove('hidden'); };
+        img.src = src.trim();
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.onerror = null;
+        img.src = '';
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
     }
 
     function handleStoreLogoUpload(input) {
-      if (!input.files || !input.files[0]) return;
-      compressImageDataUrl(input.files[0], 360, 0.88, (dataUrl) => {
+      if (!input || !input.files || !input.files[0]) return;
+      const file = input.files[0];
+      compressImageDataUrl(file, 360, 0.88, (dataUrl) => {
         tempUploadedLogo = dataUrl;
         document.getElementById('cfg-logo-url').value = '';
         renderLogoPreviewInAdmin(dataUrl);
+        showToast('تم تحميل شعار المتجر، اضغط حفظ إعدادات المتجر والشعار لتثبيته ✓', 'success');
       });
+      input.value = '';
     }
 
     function previewLogoUrl(val) { tempUploadedLogo = (val || '').trim(); renderLogoPreviewInAdmin(tempUploadedLogo); }
