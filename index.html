@@ -2600,16 +2600,21 @@
       headers.set('Content-Type', 'application/json');
     }
 
-    const nextInit = {
-      ...init,
-      headers,
-      mode: 'cors'
-    };
+const method = (init.method || 'GET').toUpperCase();
+const nextInit = {
+  ...init,
+  headers,
+  mode: 'cors',
+  cache: 'no-store'
+};
 
-    return origFetch(WORKER_URL, nextInit);
+const targetUrl = method === 'GET'
+  ? `${WORKER_URL}${WORKER_URL.includes('?') ? '&' : '?'}t=${Date.now()}`
+  : WORKER_URL;
+
+return origFetch(targetUrl, nextInit);
   };
 })();
 </script>
 </body>
 </html>
-```[cite: 1]
