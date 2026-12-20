@@ -5,7 +5,7 @@
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
 <title id="page-title">TeTe Online | بيجامات، لانجري، طرح</title>
   <meta property="og:type" content="website" />
@@ -651,7 +651,7 @@
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">الصنف / القسم *</label>
-                <select id="prod-category" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold bg-white outline-none focus:border-brand-600"></select>
+                <select id="prod-category" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold outline-none focus:border-brand-600"></select>
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">السعر الأساسي *</label>
@@ -1213,7 +1213,11 @@
         const data = await res.json();
         isCloudConnected = true;
         if (data && !data.empty && data.config && Array.isArray(data.products)) {
+          const prevLogoUrl = storeState.config.logoUrl;
           storeState.config = Object.assign({}, storeState.config, data.config);
+          if (!storeState.config.logoUrl && prevLogoUrl) {
+            storeState.config.logoUrl = prevLogoUrl;
+          }
           if (Array.isArray(data.categories) && data.categories.length) {
             storeState.categories = data.categories;
           }
@@ -1276,6 +1280,7 @@
 
 let cloudSyncTimer = null;
 let cloudSyncInFlight = false;
+let cloudSyncPending = false;
 
 function persistState() {
   try {
@@ -1288,14 +1293,23 @@ function persistState() {
 
   if (!isAdminAuthenticated) return;
 
+  cloudSyncPending = true;
   clearTimeout(cloudSyncTimer);
-  cloudSyncTimer = setTimeout(async () => {
-    if (cloudSyncInFlight) return;
+  cloudSyncTimer = setTimeout(async function runCloudSync() {
+    if (cloudSyncInFlight) {
+      cloudSyncPending = true;
+      return;
+    }
     cloudSyncInFlight = true;
+    cloudSyncPending = false;
     try {
       await syncStateToCloud(false);
     } finally {
       cloudSyncInFlight = false;
+      if (cloudSyncPending) {
+        cloudSyncPending = false;
+        cloudSyncTimer = setTimeout(runCloudSync, 350);
+      }
     }
   }, 350);
 }
@@ -1506,6 +1520,7 @@ if (cleanLogo) {
   headerFallback.classList.remove('hidden');
   footerImg.classList.add('hidden');
   footerFallback.classList.remove('hidden');
+}
 }
 
     function updateOfferCountdown() {
