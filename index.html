@@ -1460,22 +1460,53 @@ footerFallback.textContent = initialLetter;
 
 const cleanLogo = (cfg.logoUrl || '').trim();
 if (cleanLogo) {
-  headerImg.src = cleanLogo;
+  const currentLogo = cleanLogo;
+
+  headerImg.onload = () => {
+    if (headerImg.dataset.logoUrl === currentLogo) {
+      headerImg.onerror = null;
+    }
+  };
+  headerImg.onerror = () => {
+    if (headerImg.dataset.logoUrl !== currentLogo) return;
+    headerImg.classList.add('hidden');
+    headerFallback.classList.remove('hidden');
+  };
+  headerImg.dataset.logoUrl = currentLogo;
+  headerImg.src = currentLogo;
   headerImg.classList.remove('hidden');
   headerFallback.classList.add('hidden');
-  footerImg.src = cleanLogo;
+
+  footerImg.onload = () => {
+    if (footerImg.dataset.logoUrl === currentLogo) {
+      footerImg.onerror = null;
+    }
+  };
+  footerImg.onerror = () => {
+    if (footerImg.dataset.logoUrl !== currentLogo) return;
+    footerImg.classList.add('hidden');
+    footerFallback.classList.remove('hidden');
+  };
+  footerImg.dataset.logoUrl = currentLogo;
+  footerImg.src = currentLogo;
   footerImg.classList.remove('hidden');
   footerFallback.classList.add('hidden');
-  if (faviconEl && faviconEl.href !== cleanLogo) {
-    faviconEl.href = cleanLogo;
+
+  if (faviconEl && faviconEl.href !== currentLogo) {
+    faviconEl.href = currentLogo;
   }
 } else {
+  delete headerImg.dataset.logoUrl;
+  delete footerImg.dataset.logoUrl;
+  headerImg.onload = null;
+  headerImg.onerror = null;
+  footerImg.onload = null;
+  footerImg.onerror = null;
   headerImg.classList.add('hidden');
   headerFallback.classList.remove('hidden');
   footerImg.classList.add('hidden');
   footerFallback.classList.remove('hidden');
 }
-      }
 
     function updateOfferCountdown() {
       const box = document.getElementById('offer-countdown-box');
