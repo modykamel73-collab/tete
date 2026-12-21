@@ -782,12 +782,16 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    function escapeJsStr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+    }
+
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const el = document.createElement('div');
       const bgClass = type === 'error' ? 'bg-red-700 text-white' : type === 'success' ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white';
-      el.className = `toast-enter ${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2`;
+      el.className = `toast-enter ${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-opacity duration-300`;
       el.textContent = msg;
       container.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 260); }, 2800);
@@ -832,10 +836,9 @@
       const promoCode = (cfg.promoCode || 'TETE10').toUpperCase();
       const promoPct = Number(cfg.promoDiscountPct) || 0;
       const freeShip = Number(cfg.freeShippingThreshold) || 0;
-      document.getElementById('promo-code-badge').textContent = promoCode;
       document.getElementById('top-promo-text').innerHTML =
         `✨ ${freeShip > 0 ? `شحن مجاني للطلبات فوق ${freeShip} ${escapeHtml(currency)} • ` : ''}` +
-        `${promoPct > 0 ? `استخدم كود الخصم <span class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-extrabold mx-1">${escapeHtml(promoCode)}</span> لخصم ${promoPct}%` : 'تسوق الآن وأرسل طلبك عبر الواتساب'}`;
+        `${promoPct > 0 ? `استخدم كود الخصم <span id="promo-code-badge" class="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md font-extrabold mx-1">${escapeHtml(promoCode)}</span> لخصم ${promoPct}%` : 'تسوق الآن وأرسل طلبك عبر الواتساب'}`;
 
       document.getElementById('hero-title').textContent = cfg.offerTitle || 'أحدث الموديلات والمنتجات بجودة عالية وأسعار تنافسية';
       document.getElementById('offer-badge').textContent = cfg.offerBadge || '🔥 عرض خاص لفترة محدودة';
@@ -1043,7 +1046,7 @@
       const cats = ['الكل', ...storeState.categories];
       container.innerHTML = cats.map((cat) => {
         const active = storeState.activeCategory === cat;
-        return `<button type="button" onclick="selectCategory('${escapeHtml(cat)}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition cursor-pointer ${active ? 'bg-brand-700 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}">${escapeHtml(cat)}</button>`;
+        return `<button type="button" onclick="selectCategory('${escapeJsStr(cat)}')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold whitespace-nowrap transition cursor-pointer ${active ? 'bg-brand-700 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'}">${escapeHtml(cat)}</button>`;
       }).join('');
     }
 
@@ -1106,14 +1109,14 @@
         const stockText = Number.isFinite(totalStock) ? `متبقي ${totalStock} ${unit}` : `متوفر بال${unit}`;
         return `
           <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
-            <div onclick="openProductModal('${escapeHtml(p.id)}')" class="product-img-frame h-32 sm:h-40 cursor-pointer border-b border-slate-100 relative">
+            <div onclick="openProductModal('${escapeJsStr(p.id)}')" class="product-img-frame h-32 sm:h-40 cursor-pointer border-b border-slate-100 relative">
               <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(p.name)}" class="${fitClass}" loading="lazy" />
               <span class="absolute top-2.5 right-2.5 bg-white/90 text-slate-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border border-slate-200">${escapeHtml(p.category || 'عام')}</span>
               ${imgsCount > 1 ? `<span class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">🖼️ ${imgsCount} صور</span>` : ''}
             </div>
             <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
-                <h3 onclick="openProductModal('${escapeHtml(p.id)}')" class="font-extrabold text-slate-900 text-sm sm:text-base line-clamp-1 cursor-pointer hover:text-brand-700">${escapeHtml(p.name)}</h3>
+                <h3 onclick="openProductModal('${escapeJsStr(p.id)}')" class="font-extrabold text-slate-900 text-sm sm:text-base line-clamp-1 cursor-pointer hover:text-brand-700">${escapeHtml(p.name)}</h3>
                 <p class="text-[11px] sm:text-xs text-slate-500 line-clamp-2 mt-1 min-h-[2rem]">${escapeHtml(p.desc || '')}</p>
               </div>
               <div>
@@ -1126,7 +1129,7 @@
                   </div>
                   <span class="text-[10px] sm:text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">${escapeHtml(stockText)}</span>
                 </div>
-                <button type="button" onclick="openProductModal('${escapeHtml(p.id)}')" class="w-full bg-brand-700 hover:bg-brand-800 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer">اختيار وتحديد الكمية</button>
+                <button type="button" onclick="openProductModal('${escapeJsStr(p.id)}')" class="w-full bg-brand-700 hover:bg-brand-800 text-white font-extrabold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer">اختيار وتحديد الكمية</button>
               </div>
             </div>
           </article>`;
@@ -1182,13 +1185,13 @@
       if (availSizes.length) {
         if (!availSizes.includes(selectedModalSize)) selectedModalSize = availSizes[0];
         sg.classList.remove('hidden');
-        sl.innerHTML = availSizes.map((sz) => `<button type="button" onclick="selectedModalSize='${escapeHtml(sz)}'; renderModalVariantSelectors(); updateModalTotal();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${selectedModalSize === sz ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-700 border-slate-300'}">${escapeHtml(sz)}</button>`).join('');
+        sl.innerHTML = availSizes.map((sz) => `<button type="button" onclick="selectedModalSize='${escapeJsStr(sz)}'; renderModalVariantSelectors(); updateModalTotal();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${selectedModalSize === sz ? 'bg-brand-700 text-white border-brand-700' : 'bg-white text-slate-700 border-slate-300'}">${escapeHtml(sz)}</button>`).join('');
       } else { selectedModalSize = ''; sg.classList.add('hidden'); }
       const availColors = getAvailableColorsForProduct(prod, selectedModalSize);
       if (availColors.length) {
         if (!availColors.includes(selectedModalColor)) selectedModalColor = availColors[0];
         cg.classList.remove('hidden');
-        cl.innerHTML = availColors.map((col) => `<button type="button" onclick="selectedModalColor='${escapeHtml(col)}'; renderModalVariantSelectors(); updateModalTotal();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${selectedModalColor === col ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'}">${escapeHtml(col)}</button>`).join('');
+        cl.innerHTML = availColors.map((col) => `<button type="button" onclick="selectedModalColor='${escapeJsStr(col)}'; renderModalVariantSelectors(); updateModalTotal();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${selectedModalColor === col ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300'}">${escapeHtml(col)}</button>`).join('');
       } else { selectedModalColor = ''; cg.classList.add('hidden'); }
     }
 
@@ -1215,7 +1218,7 @@
         stockLabel.textContent = `المتاح: ${stock} ${prod.unit || 'قطعة'}`;
         const blocked = stock <= 0 || qty > stock;
         addBtn.disabled = blocked; addBtn.classList.toggle('opacity-50', blocked);
-      } else { stockLabel.textContent = 'متوفر'; addBtn.disabled = qty <= 0; }
+      } else { stockLabel.textContent = 'متوفر'; addBtn.disabled = qty <= 0; addBtn.classList.toggle('opacity-50', qty <= 0); }
       const total = unitPrice * qty;
       document.getElementById('pm-line-total').textContent = `${Number.isInteger(total) ? total : total.toFixed(2)} ${currency}`;
     }
@@ -1259,7 +1262,7 @@
         const vp = [item.size && `مقاس: ${item.size}`, item.color && `لون: ${item.color}`].filter(Boolean).join(' • ');
         return `<div class="flex gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3 items-center">
           <div class="product-img-frame w-16 h-16 rounded-xl border shrink-0"><img src="${escapeHtml(item.image)}" class="mode-contain" /></div>
-          <div class="flex-1 min-w-0"><div class="font-extrabold text-sm truncate">${escapeHtml(item.name)}</div>${vp ? `<div class="text-[11px] text-slate-600">${escapeHtml(vp)}</div>` : ''}<div class="text-xs font-bold text-brand-700">${item.qty} ${escapeHtml(item.unit)} × ${item.unitPrice} = ${line} ${escapeHtml(cur)}</div></div>
+          <div class="flex-1 min-w-0"><div class="font-extrabold text-sm truncate">${escapeHtml(item.name)}</div>${vp ? `<div class="text-[11px] text-slate-600">${escapeHtml(vp)}</div>` : ''}<div class="text-xs font-bold text-brand-700">${item.qty} ${escapeHtml(item.unit)} × ${item.unitPrice} = ${Number.isInteger(line) ? line : line.toFixed(2)} ${escapeHtml(cur)}</div></div>
           <button type="button" onclick="storeState.cart.splice(${idx},1); updateCartBadges(); renderCartItems(); recalculateCartTotals();" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold cursor-pointer">✕</button>
         </div>`;
       }).join('');
@@ -1305,8 +1308,14 @@
       if (!custName || !custPhone || !custAddress) { showToast('يرجى إكمال بيانات التوصيل', 'error'); return; }
       const cur = storeState.config.currency || 'ج.م', t = recalculateCartTotals();
       const fmt = (n) => Number.isInteger(n) ? `${n} ${cur}` : `${n.toFixed(2)} ${cur}`;
-      const lines = storeState.cart.map((i, idx) => `${idx + 1}. ${i.name} (${i.qty} ${i.unit} × ${i.unitPrice} = ${fmt((i.unitPrice || 0) * (i.qty || 0))})`).join('\n');
-      const invoice = `مرحباً *${storeState.config.storeName}*، طلب جديد:\n👤 ${custName}\n📞 ${custPhone}\n🚚 ${t.zoneName}\n📍 ${custAddress}\n━━━━━━━━━━━━\n${lines}\n━━━━━━━━━━━━\nالإجمالي: *${fmt(t.total)}*`;
+      const lines = storeState.cart.map((i, idx) => {
+        const variantStr = [i.size && `مقاس: ${i.size}`, i.color && `لون: ${i.color}`].filter(Boolean).join('، ');
+        const noteStr = i.note ? ` [ملاحظة: ${i.note}]` : '';
+        return `${idx + 1}. ${i.name}${variantStr ? ` (${variantStr})` : ''} - ${i.qty} ${i.unit} × ${i.unitPrice} = ${fmt((i.unitPrice || 0) * (i.qty || 0))}${noteStr}`;
+      }).join('\n');
+      const discountLine = t.discount > 0 ? `\n🏷️ الخصم (${storeState.appliedPromo}): -${fmt(t.discount)}` : '';
+      const shipLine = `\n🚚 الشحن (${t.zoneName}): ${t.shippingCost === 0 ? 'مجاني' : fmt(t.shippingCost)}`;
+      const invoice = `مرحباً *${storeState.config.storeName}*، طلب جديد:\n👤 ${custName}\n📞 ${custPhone}\n📍 ${custAddress}\n━━━━━━━━━━━━\n${lines}\n━━━━━━━━━━━━\nمجموع المنتجات: ${fmt(t.subtotal)}${discountLine}${shipLine}\nالإجمالي النهائي: *${fmt(t.total)}*`;
       deductStockForOrder(storeState.cart);
       storeState.cart = []; storeState.appliedPromo = ''; updateCartBadges();
       const waUrl = `https://api.whatsapp.com/send?phone=${encodeURIComponent(normalizeWhatsAppPhone(storeState.config.whatsapp))}&text=${encodeURIComponent(invoice)}`;
@@ -1354,55 +1363,54 @@
       if (!storeState.categories.includes(name)) { storeState.categories.push(name); persistState(); renderCategoryTabs(); renderAdminCategoriesList(); populateCategoryDropdownInProductForm(); }
       inp.value = '';
     }
-    function removeCategoryItem(cat) { storeState.categories = storeState.categories.filter((c) => c !== cat); persistState(); renderCategoryTabs(); renderAdminCategoriesList(); renderProducts(); }
+    function removeCategoryItem(cat) { storeState.categories = storeState.categories.filter((c) => c !== cat); persistState(); renderCategoryTabs(); renderAdminCategoriesList(); populateCategoryDropdownInProductForm(); renderProducts(); }
     function renderAdminCategoriesList() {
-      document.getElementById('admin-categories-list').innerHTML = storeState.categories.map((c) => `<span class="inline-flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-extrabold">${escapeHtml(c)}<button type="button" onclick="removeCategoryItem('${escapeHtml(c)}')" class="text-red-600 font-black cursor-pointer">✕</button></span>`).join('');
+      document.getElementById('admin-categories-list').innerHTML = storeState.categories.map((c) => `<span class="inline-flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-extrabold">${escapeHtml(c)}<button type="button" onclick="removeCategoryItem('${escapeJsStr(c)}')" class="text-red-600 font-black cursor-pointer">✕</button></span>`).join('');
     }
 
     function toggleCustomUnitInput() { document.getElementById('prod-unit-custom').classList.toggle('hidden', document.getElementById('prod-unit-select').value !== 'custom'); }
     function handleUrlInputKeydown(e) { if (e && e.key === 'Enter') { e.preventDefault(); addImageUrlsFromInput(); } }
-function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const raw = String((e.target && e.target.result) || '');
-    if (!raw) return;
+    function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const raw = String((e.target && e.target.result) || '');
+        if (!raw) return;
 
-    // لو SVG أو صيغة لا يدعمها canvas كويس، احتفظ بالأصل
-    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
-      onDone(raw);
-      return;
-    }
-
-    const img = new Image();
-    img.onload = () => {
-      try {
-        let w = img.naturalWidth || img.width || maxSize;
-        let h = img.naturalHeight || img.height || maxSize;
-        if (w > maxSize || h > maxSize) {
-          if (w > h) { h = Math.max(1, Math.round((h * maxSize) / w)); w = maxSize; }
-          else { w = Math.max(1, Math.round((w * maxSize) / h)); h = maxSize; }
+        // لو SVG أو صيغة لا يدعمها canvas كويس، احتفظ بالأصل
+        if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '')) {
+          onDone(raw);
+          return;
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return onDone(raw);
-        ctx.drawImage(img, 0, 0, w, h);
 
-        const keepAlpha = /image\/(png|webp|gif)/i.test(file.type) || /\.(png|webp|gif)$/i.test(file.name || '');
-        const out = keepAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
-        // لو الناتج أكبر من الأصلي بشكل ملحوظ، خليك على الأصلي
-        onDone(out && out.length < raw.length * 1.15 ? out : raw);
-      } catch (_) {
-        onDone(raw);
-      }
-    };
-    img.onerror = () => onDone(raw);
-    img.src = raw;
-  };
-  reader.readAsDataURL(file);
-}
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width || maxSize;
+            let h = img.naturalHeight || img.height || maxSize;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.max(1, Math.round((h * maxSize) / w)); w = maxSize; }
+              else { w = Math.max(1, Math.round((w * maxSize) / h)); h = maxSize; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return onDone(raw);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const keepAlpha = /image\/(png|webp|gif)/i.test(file.type) || /\.(png|webp|gif)$/i.test(file.name || '');
+            const out = keepAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality);
+            onDone(out && out.length < raw.length * 1.15 ? out : raw);
+          } catch (_) {
+            onDone(raw);
+          }
+        };
+        img.onerror = () => onDone(raw);
+        img.src = raw;
+      };
+      reader.readAsDataURL(file);
+    }
 
     function handleProductImageUpload(input) {
       const files = Array.from((input && input.files) || []);
@@ -1427,6 +1435,8 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
     function clearAllDraftProductImages() { draftProductImages = []; renderDraftProductGallery(); }
     function renderDraftProductGallery() {
       document.getElementById('prod-images-count').textContent = `${draftProductImages.length} صورة`;
+      const infoEl = document.getElementById('prod-img-info');
+      if (infoEl) infoEl.textContent = draftProductImages.length ? `تم اختيار ${draftProductImages.length} صورة جاهزة للحفظ.` : 'لم يتم اختيار صور بعد.';
       document.getElementById('prod-gallery-list').innerHTML = draftProductImages.map((src, i) => `<div class="border rounded-xl p-1 bg-slate-50"><img src="${escapeHtml(src)}" class="w-full h-16 object-contain rounded" /><button type="button" onclick="draftProductImages.splice(${i},1); renderDraftProductGallery();" class="mt-1 w-full text-[10px] bg-red-50 text-red-700 font-bold rounded py-0.5 cursor-pointer">حذف</button></div>`).join('');
     }
     function parseCommaList(s) { return String(s || '').split(/[,،]/).map((x) => x.trim()).filter(Boolean); }
@@ -1436,7 +1446,19 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
       raw.split(/[,،]/).forEach((p) => { const idx = p.lastIndexOf(':'); if (idx > 0) { const k = p.slice(0, idx).trim(), v = parseFloat(p.slice(idx + 1).trim()); if (k && !isNaN(v)) map[k] = Math.max(0, v); } });
       return map;
     }
-    function resetProductForm() { document.getElementById('edit-prod-id').value = ''; ['prod-name', 'prod-price', 'prod-old-price', 'prod-sizes', 'prod-colors', 'prod-variant-prices', 'prod-stock-map', 'prod-desc', 'prod-img-url'].forEach((id) => { document.getElementById(id).value = ''; }); draftProductImages = []; renderDraftProductGallery(); }
+    function resetProductForm() {
+      document.getElementById('edit-prod-id').value = '';
+      ['prod-name', 'prod-price', 'prod-old-price', 'prod-sizes', 'prod-colors', 'prod-variant-prices', 'prod-stock-map', 'prod-desc', 'prod-img-url', 'prod-unit-custom'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('prod-unit-select').value = 'قطعة';
+      toggleCustomUnitInput();
+      document.getElementById('prod-form-heading').textContent = '➕ إضافة منتج جديد';
+      document.getElementById('cancel-edit-prod-btn').classList.add('hidden');
+      draftProductImages = [];
+      renderDraftProductGallery();
+    }
     function saveProductFromForm() {
       const name = (document.getElementById('prod-name').value || '').trim(), price = parseFloat(document.getElementById('prod-price').value) || 0;
       if (!name || price <= 0) { showToast('أدخل اسم المنتج وسعراً صحيحاً', 'error'); return; }
@@ -1459,16 +1481,42 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
     }
     function startEditProduct(id) {
       const p = storeState.products.find((x) => x.id === id); if (!p) return;
-      document.getElementById('edit-prod-id').value = p.id; document.getElementById('prod-name').value = p.name;
-      document.getElementById('prod-category').value = p.category; document.getElementById('prod-price').value = p.price;
-      document.getElementById('prod-old-price').value = p.oldPrice || ''; document.getElementById('prod-sizes').value = (p.sizes || []).join(', ');
-      document.getElementById('prod-colors').value = (p.colors || []).join(', '); document.getElementById('prod-desc').value = p.desc || '';
-      draftProductImages = getProductImages(p).slice(); renderDraftProductGallery();
+      document.getElementById('edit-prod-id').value = p.id;
+      document.getElementById('prod-name').value = p.name;
+      document.getElementById('prod-category').value = p.category;
+      document.getElementById('prod-price').value = p.price;
+      document.getElementById('prod-old-price').value = p.oldPrice || '';
+      const unitSel = document.getElementById('prod-unit-select');
+      const standardUnits = ['قطعة', 'كيلو', 'جرام', 'علبة', 'لتر', 'متر'];
+      if (p.unit && !standardUnits.includes(p.unit)) {
+        unitSel.value = 'custom';
+        document.getElementById('prod-unit-custom').value = p.unit;
+      } else {
+        unitSel.value = p.unit || 'قطعة';
+        document.getElementById('prod-unit-custom').value = '';
+      }
+      toggleCustomUnitInput();
+      document.getElementById('prod-sizes').value = (p.sizes || []).join(', ');
+      document.getElementById('prod-colors').value = (p.colors || []).join(', ');
+      document.getElementById('prod-variant-prices').value = Object.entries(p.variantPrices || {}).map(([k, v]) => `${k}:${v}`).join(', ');
+      const sm = p.stockMap || {};
+      if (Object.keys(sm).length === 1 && Object.prototype.hasOwnProperty.call(sm, '_total')) {
+        document.getElementById('prod-stock-map').value = String(sm._total);
+      } else {
+        document.getElementById('prod-stock-map').value = Object.entries(sm).map(([k, v]) => `${k}:${v}`).join(', ');
+      }
+      document.getElementById('prod-desc').value = p.desc || '';
+      document.getElementById('prod-form-heading').textContent = `✏️ تعديل المنتج: ${p.name}`;
+      document.getElementById('cancel-edit-prod-btn').classList.remove('hidden');
+      draftProductImages = getProductImages(p).slice();
+      renderDraftProductGallery();
+      const scrollEl = document.querySelector('.admin-tab-scroll');
+      if (scrollEl) scrollEl.scrollTop = 0;
     }
     function deleteProductItem(id) { storeState.products = storeState.products.filter((p) => p.id !== id); persistState(); renderProducts(); renderAdminProductsList(); }
     function renderAdminProductsList() {
       document.getElementById('admin-prod-count').textContent = String(storeState.products.length);
-      document.getElementById('admin-products-list').innerHTML = storeState.products.map((p) => `<div class="flex items-center justify-between gap-3 bg-white border rounded-2xl p-3"><div class="flex items-center gap-3 min-w-0"><img src="${escapeHtml(getProductCoverImage(p))}" class="w-12 h-12 object-contain rounded-lg border" /><div class="truncate"><div class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</div><div class="text-xs text-slate-500">${p.price} ${escapeHtml(storeState.config.currency || 'ج.م')}</div></div></div><div class="flex gap-2 shrink-0"><button type="button" onclick="startEditProduct('${escapeHtml(p.id)}')" class="bg-amber-100 text-amber-900 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">تعديل</button><button type="button" onclick="deleteProductItem('${escapeHtml(p.id)}')" class="bg-red-50 text-red-700 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">حذف</button></div></div>`).join('');
+      document.getElementById('admin-products-list').innerHTML = storeState.products.map((p) => `<div class="flex items-center justify-between gap-3 bg-white border rounded-2xl p-3"><div class="flex items-center gap-3 min-w-0"><img src="${escapeHtml(getProductCoverImage(p))}" class="w-12 h-12 object-contain rounded-lg border" /><div class="truncate"><div class="font-extrabold text-sm truncate">${escapeHtml(p.name)}</div><div class="text-xs text-slate-500">${p.price} ${escapeHtml(storeState.config.currency || 'ج.م')}</div></div></div><div class="flex gap-2 shrink-0"><button type="button" onclick="startEditProduct('${escapeJsStr(p.id)}')" class="bg-amber-100 text-amber-900 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">تعديل</button><button type="button" onclick="deleteProductItem('${escapeJsStr(p.id)}')" class="bg-red-50 text-red-700 font-bold text-xs px-3 py-1.5 rounded-lg cursor-pointer">حذف</button></div></div>`).join('');
     }
 
     function loadOffersIntoForm() {
@@ -1549,7 +1597,7 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
     }
 
     function buildUpdatedHTMLString() {
-      const payload = JSON.stringify({ config: storeState.config, categories: storeState.categories, products: storeState.products }, null, 2).replace(/</g, '\u003c').replace(/>/g, '\u003e');
+      const payload = JSON.stringify({ config: storeState.config, categories: storeState.categories, products: storeState.products }, null, 2).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
       const clone = document.documentElement.cloneNode(true);
       const el = clone.querySelector('#embedded-store-data');
       if (el) el.textContent = '\n' + payload + '\n';
@@ -1564,7 +1612,21 @@ function readAnyImageAsDataUrl(file, maxSize, quality, onDone) {
     }
     function copyFullHTMLCode() { copyToClipboard(buildUpdatedHTMLString(), 'تم نسخ الكود بالكامل ✓'); }
     function copyToClipboard(text, msg) {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast(msg, 'success')).catch(() => {});
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg, 'success')).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg, 'success'); } catch (e) { showToast('تعذر النسخ التلقائي', 'error'); }
+      ta.remove();
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
